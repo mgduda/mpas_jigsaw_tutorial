@@ -53,3 +53,51 @@ def geo_to_cartesian(lam, phi):
 
 def unit_sphere_distance(p, q_arr):
     return np.arccos(q_arr @ p)
+
+if __name__ == "__main__":
+    from shapely.geometry import Polygon
+    import cartopy
+    import matplotlib.pyplot as plt
+    import matplotlib.ticker as mticker
+    import matplotlib
+
+    res = 0.5   # Resolution (degrees) of the plotting grid
+
+    proj = cartopy.crs.PlateCarree(0.0)
+    ax = plt.axes(projection=proj)
+    ax.set_global()
+
+    cmap = matplotlib.colormaps.get_cmap('Blues_r')
+
+    cells = []
+    for lat in np.arange(-90.0, 90.0, res):
+        for lon in np.arange(-180.0, 180.0, res):
+            lon_corners = [lon, lon + res, lon + res, lon]
+            lat_corners = [lat, lat, lat + res, lat + res]
+            cells.append(Polygon(np.array(list(zip(lon_corners,lat_corners)))))
+
+    latc = np.arange(-90.0 + 0.5*res, 90.0, res)
+    lonc = np.arange(-180.0 + 0.5*res, 180.0, res)
+    lons, lats = np.meshgrid(lonc, latc)
+    h = get_hfun(np.deg2rad(lons), np.deg2rad(lats)).flatten()
+
+    norm = plt.Normalize(vmin=np.min(h), vmax=np.max(h))
+
+    ax.add_geometries(cells, cartopy.crs.PlateCarree(), facecolors=cmap(norm(h)), edgecolors=cmap(norm(h)), linewidth=0.03)
+
+    gl = ax.gridlines(crs=cartopy.crs.PlateCarree(), draw_labels=True,
+        linewidth=0.3, color='black', alpha=1.0, linestyle='--')
+
+    gl.top_labels = False
+    gl.left_labels = False
+
+    xticks = np.arange(-180, 180, 15)
+    yticks = np.arange(-90, 90, 15)
+
+    gl.ylocator = mticker.FixedLocator(yticks)
+    gl.xlocator = mticker.FixedLocator(xticks)
+
+    ax.add_feature(cartopy.feature.COASTLINE, linewidth=0.5, edgecolor='black')
+
+    print('Saving HFUN plot to hfun.pdf')
+    plt.savefig('hfun.pdf', bbox_inches='tight', transparent=True)
